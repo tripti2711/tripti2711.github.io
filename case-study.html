@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case study: AI SQL Assistant — Tripti Garg</title>
+  <meta name="description" content="Case study: a production conversational analytics assistant that turns business questions into read-only SQL over a governed semantic layer. Architecture, safety, evaluation and roadmap.">
+  <meta name="theme-color" content="#0E1620">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23C8F135'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-style='italic' font-size='18' text-anchor='middle' fill='%230A0E13'%3Etg%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="index.html"><span class="mark">tg</span><span class="h5">Tripti Garg</span><span class="mono-s role">AI Engineer · ML Researcher</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html#work">Work</a></li>
+    <li><a href="case-study.html" aria-current="page">Case study</a></li>
+    <li><a href="index.html#research">Research</a></li>
+    <li><a href="index.html#experience">Experience</a></li>
+    <li><a href="index.html#about">About</a></li>
+  </ul>
+  <a class="btn btn-secondary" href="index.html#contact">Get in touch</a>
+  <button class="menu-btn mono" aria-expanded="false" aria-label="Open menu">Menu <span class="bars"><i></i><i></i></span></button>
+</nav>
+
+<main id="main">
+
+<!-- HERO -->
+<header class="section dark" style="padding-top:96px;padding-bottom:96px">
+  <div class="wrap" style="gap:36px">
+    <p class="mono lime">Case study · Enterprise AI analytics</p>
+    <h1 class="display-xl">AI SQL Assistant</h1>
+    <p class="body-l muted" style="max-width:820px">Conversational analytics for a healthcare expert-network platform: business questions in, read-only SQL over a governed semantic layer, grounded answers out. In production for the client's business users.</p>
+    <div class="cols-4">
+      <div class="stack-s rule-top"><span class="mono-s subtle">Role</span><span class="body-s">Primary engineer in a 4-person team: pipeline, semantic layer, SQL safety, evaluation, deployment</span></div>
+      <div class="stack-s rule-top"><span class="mono-s subtle">Timeline</span><span class="body-s">May 2026 – present · ticketed sprints through dev → testing → UAT → production</span></div>
+      <div class="stack-s rule-top"><span class="mono-s subtle">Stack</span><span class="body-s">Python · Azure OpenAI · SQL Server (T-SQL) · SQLAlchemy · Streamlit · Altair · Docker · GitHub Actions · Azure App Service</span></div>
+      <div class="stack-s rule-top"><span class="mono-s subtle">Status</span><span class="body-s">In production on Azure App Service, used by the client's business users. Both iterations shipped.</span></div>
+    </div>
+    <div class="row"><span class="status implemented"><span>Implemented</span></span><span class="status improving"><span>Being improved</span></span><span class="status proposed"><span>Proposed</span></span></div>
+    <p class="caption subtle">Every claim on this page carries one of these statuses. Product visuals are labelled as design concepts or real screenshots.</p>
+  </div>
+</header>
+
+<!-- 01 PROBLEM -->
+<section class="section light">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">01</span><span class="rule"></span><span class="label">Problem</span></p>
+      <h2 class="display-m">The data could answer the questions. The schema could not explain itself.</h2></div>
+    <p class="body-l" style="max-width:900px">The client runs a healthcare expert-network platform: customers create medical queries, Experts and Physicians are invited to respond, and customer-service reps (CSRs) manage the work. Business users wanted response rates, expert rankings, diagnosis trends and summaries of what experts wrote — without writing SQL.</p>
+    <div class="cols-3">
+      <article class="card"><h3 class="h4">Hostile raw schema</h3><p class="body-s muted">Roles are joined via access level, one table mixes responders, creators, team members and staff, “responded” is a derived rule, and timestamps mix US-Eastern datetimes with UTC epochs.</p></article>
+      <article class="card"><h3 class="h4">LLMs get the rules wrong</h3><p class="body-s muted">Given the raw tables, a model writes plausible SQL that silently uses the wrong join or the wrong definition of a responder.</p></article>
+      <article class="card"><h3 class="h4">Rules lived in people</h3><p class="body-s muted">Every analyst had to re-learn the same definitions; answers to the same question drifted.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 02 OVERVIEW -->
+<section class="section sunk">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">02</span><span class="rule"></span><span class="label">Product overview &amp; user workflow</span></p>
+      <h2 class="display-m">Ask, inspect, follow up</h2></div>
+    <div class="cols-3">
+      <article class="card"><span class="mono teal">01</span><h3 class="h5">Ask</h3><p class="caption muted">A business question in plain English.</p><span><span class="status implemented"><span>Implemented</span></span></span></article>
+      <article class="card"><span class="mono teal">02</span><h3 class="h5">Understood as</h3><p class="caption muted">The rewritten standalone question is shown back to the user.</p><span><span class="status implemented"><span>Implemented</span></span></span></article>
+      <article class="card"><span class="mono teal">03</span><h3 class="h5">Answer</h3><p class="caption muted">Summary first, then Chart / Table / SQL tabs for each part of the question.</p><span><span class="status implemented"><span>Implemented</span></span></span></article>
+      <article class="card"><span class="mono teal">04</span><h3 class="h5">Inspect</h3><p class="caption muted">Every model call: prompt, output, tokens, seconds, estimated cost.</p><span><span class="status implemented"><span>Implemented</span></span></span></article>
+      <article class="card"><span class="mono teal">05</span><h3 class="h5">Follow up</h3><p class="caption muted">“What about New York?” keeps the earlier filters.</p><span><span class="status implemented"><span>Implemented</span></span></span></article>
+      <article class="card"><span class="mono teal">06</span><h3 class="h5">Feedback &amp; saved insights</h3><p class="caption muted">Rate answers and save insights to revisit.</p><span><span class="status proposed"><span>Proposed</span></span></span></article>
+    </div>
+  </div>
+</section>
+
+<!-- 03 ARCHITECTURE -->
+<section class="section deep" id="architecture">
+  <div class="wrap">
+    <div class="sh reveal"><p class="eyebrow mono"><span class="idx">03</span><span class="rule"></span><span class="label">Architecture</span></p>
+      <h2 class="display-m">Direct LLM SQL generation, grounded by a semantic layer</h2></div>
+    <p class="body-l muted reveal" style="max-width:900px">The current system (Iteration 2, “Genie Lite”). The model writes T-SQL against four business-friendly virtual tables; code decides everything around it — what context goes in, whether the SQL may run, and what happens when it fails.</p>
+    <div class="arch reveal">
+      <div class="stack" style="gap:10px">
+        <p class="mono subtle">Context injected into the prompt</p>
+        <div class="pnode support"><span class="n">A</span><div><p class="t">Semantic layer schema</p><p class="d">4 CTE tables described in SCHEMA_DOC</p></div></div>
+        <div class="pnode support"><span class="n">B</span><div><p class="t">Business rules</p><p class="d">Definitions, T-SQL dialect rules, time grain</p></div></div>
+        <div class="pnode support"><span class="n">C</span><div><p class="t">Verified SQL examples</p><p class="d">20 pairs; top 4 by word overlap</p></div></div>
+        <div class="pnode support"><span class="n">D</span><div><p class="t">Data-value hints</p><p class="d">Real spellings: states, diagnoses, names</p></div></div>
+        <div class="pnode support"><span class="n">E</span><div><p class="t">Conversation history</p><p class="d">Last 5 turns + previous SQL on follow-ups</p></div></div>
+      </div>
+      <div class="flow" aria-label="Request path">
+        <div class="pnode"><span class="n">01</span><div><p class="t">User question</p><p class="d">Chat message + session history</p></div></div><span class="conn"></span>
+        <div class="pnode model"><span class="n">02</span><div><p class="t">Conversation rewriter</p><p class="d">Standalone question, intent, clarification</p></div></div><span class="conn"></span>
+        <div class="pnode"><span class="n">03</span><div><p class="t">Known SQL?</p><p class="d">Verified example or saved SQL → skip to execution</p></div></div><span class="conn"></span>
+        <div class="pnode model"><span class="n">04</span><div><p class="t">LLM SQL generation</p><p class="d">1–3 T-SQL parts, or CANNOT_ANSWER</p></div></div><span class="conn"></span>
+        <div class="pnode guard"><span class="n">05</span><div><p class="t">SQL validation &amp; safety</p><p class="d">Single SELECT, keyword denylist, CTE prefix</p></div></div><span class="conn"></span>
+        <div class="pnode"><span class="n">06</span><div><p class="t">Database execution</p><p class="d">Read-only login · 60 s timeout · 500-row cap</p></div></div><span class="conn"></span>
+        <div class="pnode model"><span class="n">07</span><div><p class="t">Answer synthesis</p><p class="d">Grounded in result rows, with caveat rules</p></div></div><span class="conn"></span>
+        <div class="pnode"><span class="n">08</span><div><p class="t">Visualization</p><p class="d">Deterministic chart choice, table, SQL tab</p></div></div>
+      </div>
+      <div class="stack" style="gap:10px">
+        <p class="mono subtle">Control paths &amp; runtime</p>
+        <div class="pnode model"><span class="n">R</span><div><p class="t">Repair loop</p><p class="d">DB error or 0 rows → LLM fix, max 3 attempts</p></div></div>
+        <div class="pnode"><span class="n">X</span><div><p class="t">Cannot answer</p><p class="d">Reason + an answerable suggestion</p></div></div>
+        <div class="pnode"><span class="n">K</span><div><p class="t">Saved SQL cache</p><p class="d">Successful SQL reused for the same question</p></div></div>
+        <div class="pnode support"><span class="n">M</span><div><p class="t">Token / latency / cost</p><p class="d">Per call; JSONL usage log per question</p></div></div>
+        <div class="pnode proposed"><span class="n">P</span><div><p class="t">Parser-based SQL allowlist</p><p class="d">Proposed — replaces the regex denylist</p></div></div>
+      </div>
+    </div>
+    <div class="legend-row mono-s muted">
+      <span><i style="background:var(--lime-400)"></i>LLM call</span><span><i style="background:var(--teal-400)"></i>safety / validation</span><span><i style="background:var(--navy-600)"></i>deterministic code</span><span><i style="border:1px dashed var(--slate-400)"></i>context input / proposed (dashed)</span>
+    </div>
+    <p class="caption subtle">Not vector RAG: context is assembled from curated sources and ranked by word overlap; there are no embeddings. The earlier Semantic Planner is not part of this path — see Architecture evolution.</p>
+  </div>
+</section>
+
+<!-- 04 PIPELINE -->
+<section class="section light">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">04</span><span class="rule"></span><span class="label">AI pipeline</span></p>
+      <h2 class="display-m">Six steps, two to five model calls</h2></div>
+    <table class="table">
+      <thead><tr><th>Step</th><th>What happens</th><th>Model call?</th><th>Failure it handles</th></tr></thead>
+      <tbody>
+        <tr><td>1 · Rewrite</td><td>History (5 turns) + message → JSON plan: intent, standalone question, needs SQL, clarification</td><td data-l="Model">Yes</td><td data-l="Handles" class="muted">Vague follow-ups, pronouns, dropped filters</td></tr>
+        <tr><td>2 · Known SQL</td><td>Exact-meaning match to a verified example, else saved SQL from an earlier success</td><td data-l="Model">No</td><td data-l="Handles" class="muted">Same question, different numbers</td></tr>
+        <tr><td>3 · Value match</td><td>Words matched to indexed column values (exact, distinctive token, fuzzy)</td><td data-l="Model">No</td><td data-l="Handles" class="muted">Misspelled states, diagnoses, names</td></tr>
+        <tr><td>4 · Write SQL</td><td>Schema + rules + values + 4 examples + previous SQL → 1–3 queries</td><td data-l="Model">Yes</td><td data-l="Handles" class="muted">Multi-part questions</td></tr>
+        <tr><td>5 · Run + repair</td><td>Guard → execute → errors or empty results go back to the model</td><td data-l="Model">Only on failure</td><td data-l="Handles" class="muted">Syntax errors, wrong literals</td></tr>
+        <tr><td>6 · Answer</td><td>Budgeted result rows (head + tail) + SQL + data notes → plain English</td><td data-l="Model">Yes</td><td data-l="Handles" class="muted">Partial periods, small denominators</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 05 SEMANTIC LAYER -->
+<section class="section dark">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">05</span><span class="rule"></span><span class="label">Semantic layer</span></p>
+      <h2 class="display-m">Business rules live in SQL, once</h2></div>
+    <div class="cols">
+      <div class="stack">
+        <p class="body-l muted">Four CTEs are prepended to every generated query. The model never sees the raw tables; it queries <span class="code lime">user_profile</span>, <span class="code lime">query</span>, <span class="code lime">participation</span> and <span class="code lime">response</span> — and the hard rules are already applied.</p>
+        <dl class="stack" style="gap:0">
+          <div class="row rule-top" style="padding-bottom:12px;flex-wrap:nowrap;align-items:flex-start"><dt class="code lime" style="min-width:120px">user_profile</dt><dd class="body-s">Role via access level, display-name fallback, location</dd></div>
+          <div class="row rule-top" style="padding-bottom:12px;flex-wrap:nowrap;align-items:flex-start"><dt class="code lime" style="min-width:120px">query</dt><dd class="body-s">Diagnosis hierarchy (name → group → domain), year and month</dd></div>
+          <div class="row rule-top" style="padding-bottom:12px;flex-wrap:nowrap;align-items:flex-start"><dt class="code lime" style="min-width:120px">participation</dt><dd class="body-s">Responder / Creator / Team member / Staff; the “responded” rule; response time with Eastern → UTC conversion</dd></div>
+          <div class="row rule-top" style="padding-bottom:12px;flex-wrap:nowrap;align-items:flex-start"><dt class="code lime" style="min-width:120px">response</dt><dd class="body-s">Only real answers, only responders, original text</dd></div>
+        </dl>
+      </div>
+      <div class="stack-s">
+        <p class="mono-s subtle">Excerpt — the “responded” rule, defined once</p>
+<pre class="sql">participation <b>AS</b> (
+  <b>SELECT</b> ...,
+    <b>CASE</b>
+      <b>WHEN</b> status <b>IN</b> (staff statuses) <b>THEN</b> 'Staff'
+      <b>WHEN</b> is_query_creator = 1 <b>THEN</b> 'Creator'
+      <b>WHEN</b> role <b>IN</b> (expert, physician) <b>THEN</b> 'Responder'
+    <b>END AS</b> participant_type,
+    <b>CASE WHEN</b> status <b>IN</b> (answered statuses)
+      <b>OR</b> first_response_time <b>IS NOT NULL</b>
+    <b>THEN</b> 1 <b>ELSE</b> 0 <b>END AS</b> responded
+  <b>FROM</b> raw_participation ...)</pre>
+      </div>
+    </div>
+    <div class="stack-s rule-top">
+      <span><span class="status improving"><span>Being improved</span></span></span>
+      <p class="body-s muted">Trade-off: CTEs need only a read-only login and no schema changes, but they are recomputed on every query, and the schema description is maintained by hand next to them. A governed semantic model (views or a metrics layer) with a drift test is the next step.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 06 SQL GENERATION -->
+<section class="section light">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">06</span><span class="rule"></span><span class="label">SQL generation</span></p>
+      <h2 class="display-m">What the model sees, in order</h2></div>
+    <div class="anatomy" aria-label="Prompt anatomy">
+      <div style="flex:17"><span class="seg" style="background:var(--teal-400)"></span><span class="h5">Schema</span><span class="caption muted">4 tables, columns, joins</span></div>
+      <div style="flex:27"><span class="seg" style="background:var(--lime-400)"></span><span class="h5">Rules</span><span class="caption muted">Business + T-SQL rules</span></div>
+      <div style="flex:10"><span class="seg" style="background:var(--teal-600)"></span><span class="h5">Values</span><span class="caption muted">≤ 20 matched spellings</span></div>
+      <div style="flex:26"><span class="seg" style="background:var(--lime-500)"></span><span class="h5">Examples</span><span class="caption muted">Top 4 verified Q → SQL</span></div>
+      <div style="flex:10"><span class="seg" style="background:var(--paper-300)"></span><span class="h5">Previous SQL</span><span class="caption muted">Follow-ups only</span></div>
+      <div style="flex:10"><span class="seg" style="background:var(--ink-950)"></span><span class="h5">Question</span><span class="caption muted">Standalone</span></div>
+    </div>
+    <p class="caption muted">Segment widths are a visual guide to the prompt structure, not measured token counts.</p>
+    <div class="cols-3">
+      <article class="card"><h3 class="h5">Output contract</h3><p class="body-s muted">One <span class="code">```sql</span> block per part (max 3), each starting with <span class="code">-- PART: title</span>, or a single line <span class="code">CANNOT_ANSWER: reason | TRY: question</span>.</p></article>
+      <article class="card"><h3 class="h5">Determinism levers</h3><p class="body-s muted">Temperature 0 where supported, verified-SQL short-circuit, saved SQL for repeat questions, and tie-breakers in every ORDER BY so rankings never reshuffle.</p></article>
+      <article class="card"><span><span class="status improving"><span>Being improved</span></span></span><p class="body-s muted">Example and saved-SQL matching is word-based; my audit found collisions (e.g. “this year” matching an “each year” example). Being fixed.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 07 VALIDATION -->
+<section class="section dark">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">07</span><span class="rule"></span><span class="label">SQL validation &amp; safety</span></p>
+      <h2 class="display-m">What the guard does — and what my audit found it misses</h2></div>
+    <div class="cols-3">
+      <article class="card"><span><span class="status implemented"><span>Implemented</span></span></span><h3 class="h4">In code today</h3>
+        <ul class="list body-s muted"><li>Comments stripped, string literals masked before checks</li><li>Single statement only (no ';')</li><li>Keyword denylist: DML, DDL, EXEC, INTO, xp_/sp_, OPENROWSET…</li><li>Must start with SELECT or WITH; base CTEs prepended</li><li>60-second query timeout, 500-row fetch cap</li><li>Designed for a read-only database login</li></ul></article>
+      <article class="card"><span><span class="status improving"><span>Being improved</span></span></span><h3 class="h4">Gaps my audit verified</h3>
+        <ul class="list body-s muted"><li>Raw dbo.* and sys.* tables are still reachable — the semantic layer is not enforced</li><li>Two statements without ';' pass the check</li><li>Safety ultimately depends on the login being read-only, which the code does not verify</li><li>No guard against expensive queries beyond the timeout</li></ul></article>
+      <article class="card"><span><span class="status proposed"><span>Proposed</span></span></span><h3 class="h4">Proposed fix</h3>
+        <ul class="list body-s muted"><li>Parse to an AST (sqlglot) and allow only one SELECT over the four CTE names</li><li>Reject cross-database and system objects</li><li>Verify read-only permissions at start-up</li><li>Regression tests for every bypass found</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<!-- 08 ERRORS -->
+<section class="section light">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">08</span><span class="rule"></span><span class="label">Error handling &amp; repair</span></p>
+      <h2 class="display-m">Execution feedback, not hope</h2></div>
+    <div class="cols-3">
+      <article class="card"><span class="mono teal">Run</span><p class="body-s muted">Guard + execute each part of the question separately.</p></article>
+      <article class="card"><span class="mono teal">Error</span><p class="body-s muted">The database error text or guard rejection becomes the repair signal.</p></article>
+      <article class="card"><span class="mono teal">Empty</span><p class="body-s muted">0 rows → one repair asking the model to check filter values.</p></article>
+      <article class="card"><span class="mono teal">Repair</span><p class="body-s muted">Schema + rules + values + failed SQL + error → corrected SQL.</p></article>
+      <article class="card"><span class="mono teal">Stop</span><p class="body-s muted">Max 3 attempts; a valid empty result beats a broken repair.</p></article>
+      <article class="card"><span class="mono teal">Explain</span><p class="body-s muted">Failed parts are named in the answer instead of being hidden.</p></article>
+    </div>
+    <article class="card"><span><span class="status improving"><span>Being improved</span></span></span><p>The loop cannot catch SQL that runs and returns wrong-but-plausible rows — and an empty-result repair can quietly loosen a filter. That is why evaluation has to check results, not just execution.</p></article>
+  </div>
+</section>
+
+<!-- 09 CONVERSATION -->
+<section class="section sunk">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">09</span><span class="rule"></span><span class="label">Conversational context</span></p>
+      <h2 class="display-m">Follow-ups become standalone questions</h2></div>
+    <div>
+      <div class="turn"><div class="stack-s"><span class="mono-s muted">user</span><span>Top lung cancer experts in New Jersey</span></div><span class="intent">new</span><div class="stack-s"><span class="mono-s muted">understood as</span><span class="body-s muted">Top lung cancer experts in New Jersey</span></div></div>
+      <div class="turn"><div class="stack-s"><span class="mono-s muted">user</span><span>what about New York?</span></div><span class="intent">follow_up</span><div class="stack-s"><span class="mono-s muted">understood as</span><span class="body-s muted">Top lung cancer experts in New York</span></div></div>
+      <div class="turn"><div class="stack-s"><span class="mono-s muted">user</span><span>only those who responded at least once</span></div><span class="intent">refine</span><div class="stack-s"><span class="mono-s muted">understood as</span><span class="body-s muted">Top lung cancer experts in New York who responded at least once</span></div></div>
+      <div class="turn"><div class="stack-s"><span class="mono-s muted">user</span><span>why is the first one ranked higher?</span></div><span class="intent">explain_previous</span><div class="stack-s"><span class="mono-s muted">understood as</span><span class="body-s muted">Answered from the previous result — no new SQL</span></div></div>
+    </div>
+    <p class="caption muted">Illustrative conversation, mirroring the multi-turn check in the benchmark script. Earlier filters are kept unless the user changes them; clarification is asked only when no sensible business meaning exists.</p>
+  </div>
+</section>
+
+<!-- 10 EVOLUTION -->
+<section class="section dark">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">10</span><span class="rule"></span><span class="label">Architecture evolution</span></p>
+      <h2 class="display-m">Two iterations, one deliberate trade</h2></div>
+    <div class="cols">
+      <article class="card">
+        <span class="mono subtle">Iteration 1 · earlier</span><h3 class="display-s">Semantic Planner</h3>
+        <p class="body-s muted">The LLM never wrote SQL. It produced a structured plan from a semantic catalogue; a deterministic SQL builder turned the plan into a query.</p>
+        <div class="flow"><div class="pnode"><span class="n">1</span><div><p class="t">Question</p><p class="d">Natural language</p></div></div><span class="conn"></span><div class="pnode model"><span class="n">2</span><div><p class="t">LLM planner</p><p class="d">Structured query plan</p></div></div><span class="conn"></span><div class="pnode"><span class="n">3</span><div><p class="t">SQL builder</p><p class="d">Script writes the SQL</p></div></div></div>
+        <p class="caption muted">Shipped to production. + Safe and predictable &nbsp;·&nbsp; − Coverage limited to what the planner vocabulary could express</p>
+      </article>
+      <article class="card" style="border-color:var(--lime-400)">
+        <span class="mono lime">Iteration 2 · current</span><h3 class="display-s">Genie Lite</h3>
+        <p class="body-s muted">The LLM writes T-SQL directly over the semantic-layer CTEs, guided by rules and verified examples; code validates, executes and repairs.</p>
+        <div class="flow"><div class="pnode"><span class="n">1</span><div><p class="t">Question + context</p><p class="d">Rules, examples, values</p></div></div><span class="conn"></span><div class="pnode model"><span class="n">2</span><div><p class="t">LLM writes SQL</p><p class="d">Over 4 CTE tables</p></div></div><span class="conn"></span><div class="pnode guard"><span class="n">3</span><div><p class="t">Guard → run → repair</p><p class="d">Execution feedback</p></div></div></div>
+        <p class="caption muted">Shipped to production. + Answers far more question shapes &nbsp;·&nbsp; − Safety and correctness must now be enforced around the model</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 11 PRODUCTION -->
+<section class="section deep" id="production">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">11</span><span class="rule"></span><span class="label">Production &amp; delivery</span></p>
+      <h2 class="display-m">Shipped, deployed and used by the client's business users</h2></div>
+    <div class="row"><span class="status implemented"><span>In production · Azure App Service</span></span><span class="status implemented"><span>Both iterations shipped</span></span></div>
+    <div class="cols-3">
+      <article class="card"><h3 class="h4">Delivery workflow</h3>
+        <ul class="list body-s muted"><li>One branch per ticket, merged through pull requests</li><li>Promotion through dev → testing → UAT → production branches</li><li>A 4-person team; I was the primary engineer on the codebase</li></ul></article>
+      <article class="card"><h3 class="h4">CI/CD pipeline</h3>
+        <ul class="list body-s muted"><li>GitHub Actions runs on every push to the production branch</li><li>Checks required secrets, builds the Docker image, tags it with the commit SHA and pushes it to a registry</li><li>Deploys the image to Azure App Service</li><li>Verifies the deployment against the app's health endpoint, with retries, before passing</li></ul></article>
+      <article class="card"><h3 class="h4">Runtime</h3>
+        <ul class="list body-s muted"><li>Python 3.12 container with the Microsoft ODBC driver for SQL Server</li><li>Container health check, configuration from environment variables</li><li>Read-only database login, 60-second query timeout, 500-row result cap</li><li>Per-question token, latency and cost logging</li></ul></article>
+    </div>
+    <p class="caption subtle">Pipeline details are taken from the project's deployment workflow and Dockerfile. Client name, data and infrastructure identifiers are withheld.</p>
+  </div>
+</section>
+
+<!-- 12 CHALLENGES -->
+<section class="section light">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">12</span><span class="rule"></span><span class="label">Challenges &amp; trade-offs</span></p>
+      <h2 class="display-m">Decisions I would defend — and revisit</h2></div>
+    <div class="cols-4">
+      <article class="card"><h3 class="h5">Flexibility vs. control</h3><p class="body-s muted">Moving from planner to direct SQL generation widened coverage but moved risk into validation and evaluation.</p></article>
+      <article class="card"><h3 class="h5">CTEs vs. views</h3><p class="body-s muted">CTEs need no schema changes or write access, at the cost of recomputation and a hand-maintained schema doc.</p></article>
+      <article class="card"><h3 class="h5">Determinism vs. freshness</h3><p class="body-s muted">Cached SQL gives the same numbers every time — and repeats a wrong answer until someone clears it.</p></article>
+      <article class="card"><h3 class="h5">Context size vs. cost</h3><p class="body-s muted">Rules and examples improve SQL, but every token is paid on every question; row budgets keep answers affordable.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 12 EVALUATION -->
+<section class="section deep">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">13</span><span class="rule"></span><span class="label">Evaluation approach</span></p>
+      <h2 class="display-m">Measure results, not just successful execution</h2></div>
+    <div class="cols-3">
+      <article class="card"><span><span class="status implemented"><span>Implemented</span></span></span><h3 class="h4">Current benchmark</h3>
+        <ul class="list body-s muted"><li>13 single-turn questions with values verified by hand in SSMS</li><li>Pass = every expected value appears in the result</li><li>A 4-turn conversation printed for manual review</li><li>Tokens and estimated cost per question</li></ul></article>
+      <article class="card"><span><span class="status improving"><span>Being improved</span></span></span><h3 class="h4">What it over-states</h3>
+        <ul class="list body-s muted"><li>4 of 13 questions are answered by verified SQL — the model writes no SQL for them</li><li>Value-anywhere matching can pass a wrong table</li><li>Multi-turn behaviour is not scored</li></ul></article>
+      <article class="card"><span><span class="status proposed"><span>Proposed</span></span></span><h3 class="h4">Proposed framework</h3>
+        <ul class="list body-s muted"><li>Dataset by category and difficulty: aggregation, ranking, YoY, multi-part, follow-ups, ambiguity, business rules</li><li>Result-set comparison against reference SQL</li><li>Separate scores for verified vs. generated SQL</li><li>Repair rate, latency, tokens and cost per query</li><li>Regression run on every prompt or rule change</li></ul></article>
+    </div>
+    <p class="caption subtle">No accuracy figure is published here until the stronger evaluation has run on real data.</p>
+  </div>
+</section>
+
+<!-- 13 ROADMAP -->
+<section class="section light">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">14</span><span class="rule"></span><span class="label">Production readiness roadmap</span></p>
+      <h2 class="display-m">Deployed is not the same as finished: what I am hardening next</h2></div>
+    <div>
+      <div class="ms"><span class="mono teal">M0</span><span class="h5">Baseline &amp; secrets</span><span class="ms-d body-s muted">Version control, secret hygiene, key rotation</span><span class="status proposed"><span>Proposed</span></span></div>
+      <div class="ms"><span class="mono teal">M1</span><span class="h5">SQL safety</span><span class="ms-d body-s muted">AST allowlist, read-only check, UI error boundary</span><span class="status proposed"><span>Proposed</span></span></div>
+      <div class="ms"><span class="mono teal">M2</span><span class="h5">Correctness</span><span class="ms-d body-s muted">Matching keys, cache versioning, chart fixes</span><span class="status proposed"><span>Proposed</span></span></div>
+      <div class="ms"><span class="mono teal">M3</span><span class="h5">Quality &amp; observability</span><span class="ms-d body-s muted">Types, structured logs, prompt versions</span><span class="status proposed"><span>Proposed</span></span></div>
+      <div class="ms"><span class="mono teal">M4</span><span class="h5">Evaluation</span><span class="ms-d body-s muted">Categorised dataset, result-set scoring, CI regression</span><span class="status proposed"><span>Proposed</span></span></div>
+      <div class="ms"><span class="mono teal">M5</span><span class="h5">Product UX</span><span class="ms-d body-s muted">Feedback, history, saved insights, admin</span><span class="status proposed"><span>Proposed</span></span></div>
+      <div class="ms"><span class="mono teal">M6</span><span class="h5">Public demo</span><span class="ms-d body-s muted">Synthetic demo database and a public demo deployment</span><span class="status proposed"><span>Proposed</span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 SCREENSHOTS -->
+<section class="section sunk">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">15</span><span class="rule"></span><span class="label">Product screenshots</span></p>
+      <h2 class="display-m">The production app</h2></div>
+    <div class="cols">
+      <!-- Replace each placeholder with: <img src="assets/screenshot-answer.png" alt="…"> -->
+      <div class="shot"><span class="mono muted">Real screenshot — add image</span><span class="caption muted">Chat answer with Chart / Table / SQL tabs</span></div>
+      <div class="shot"><span class="mono muted">Real screenshot — add image</span><span class="caption muted">Model-call inspector and usage sidebar</span></div>
+    </div>
+    <p class="caption muted">Screenshots use synthetic or anonymised data only.</p>
+  </div>
+</section>
+
+<!-- 15 LESSONS -->
+<section class="section dark">
+  <div class="wrap reveal">
+    <div class="sh"><p class="eyebrow mono"><span class="idx">16</span><span class="rule"></span><span class="label">Lessons learned</span></p>
+      <h2 class="display-m">What I would tell the next person building this</h2></div>
+    <div class="cols-4">
+      <div class="stack-s rule-accent"><h3 class="h4">Put rules in data, not prompts</h3><p class="body-s muted">Every rule moved into the semantic layer stopped being a prompt instruction the model could ignore.</p></div>
+      <div class="stack-s rule-accent"><h3 class="h4">Execution is not correctness</h3><p class="body-s muted">A query that runs can still answer a different question. Evaluate results.</p></div>
+      <div class="stack-s rule-accent"><h3 class="h4">Audit your own claims</h3><p class="body-s muted">Reading my own code critically found safety gaps the README did not mention.</p></div>
+      <div class="stack-s rule-accent"><h3 class="h4">Make status visible</h3><p class="body-s muted">Implemented, being improved and proposed are different things — say which.</p></div>
+    </div>
+    <div class="row btn-row"><a class="btn btn-primary" href="index.html">Back to portfolio <span aria-hidden="true">→</span></a><a class="btn btn-secondary" href="index.html#contact">Get in touch</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="footer mono-s">
+  <span>© <span id="year">2026</span> Tripti Garg</span>
+  <span>Signal &amp; Paper design system · hand-built HTML/CSS</span>
+  <a href="#main">Back to top ↑</a>
+</footer>
+<script src="assets/site.js"></script>
+</body>
+</html>
